@@ -84,5 +84,6 @@ public class Config {
         } else {
             System.out.println("- Webhook URL: http://localhost:15194/rpr-webhook/<server>/" + this.secret);
         }
+        System.out.println("- Tot!Chat URL: http://localhost:15194/tot-chat (headers X-TW-Server, X-TW-Secretkey: " + this.secret + ")");
     }
 }

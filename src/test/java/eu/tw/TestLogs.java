@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
@@ -46,6 +47,25 @@ final class TestLogs {
                 .queryParam("channel", "Local")
                 .when().get("/rpr-webhook/{server}/{secret}", server, secret)
                 .then().statusCode(200);
+    }
+
+    /** POSTs a Tot!Chat message; the status is left to the caller. */
+    static ValidatableResponse sendTot(String server, String secret, String charname, String content, String utc) {
+        return given()
+                .header("X-TW-Server", server)
+                .header("X-TW-Secretkey", secret)
+                .contentType("application/json")
+                .body(Map.of(
+                        "guid", "g-1",
+                        "sender", "s",
+                        "channel", "Local",
+                        "content", content,
+                        "charname", charname,
+                        "range", "0",
+                        "language", "common",
+                        "utc", utc))
+                .when().post("/tot-chat")
+                .then();
     }
 
     /**

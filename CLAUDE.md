@@ -1,6 +1,6 @@
 # RPR Logger
 
-Logs Conan Exiles in-game chat to daily files. The Roleplay Redux (RPR) mod sends each chat message as an HTTP GET to a webhook, with the data in query params. This Quarkus app receives those calls and appends the messages to log files. It ships as a Windows native `.exe`, which users run next to an optional `config.txt`.
+Logs Conan Exiles in-game chat to daily files. Two chat mods send each message to a webhook: Roleplay Redux (RPR) as an HTTP GET with query params, Tot!Chat as an HTTP POST with a JSON body. This Quarkus app receives both and appends the messages to the same log files. It ships as a Windows native `.exe`, which users run next to an optional `config.txt`.
 
 Keep dependency or toolchain upgrades in their own commits, separate from feature work.
 
@@ -15,23 +15,25 @@ Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 instal
 - Native exe: `.\build-native.cmd` builds `build\rpr-logger-1-runner.exe`. It needs VS 2022 Build Tools with the C++ workload, which native-image finds by itself. If that detection fails, run the script from the "x64 Native Tools Command Prompt for VS 2022".
 - Smoke test (local mode, no `config.txt`):
   `curl "http://localhost:15194/rpr-webhook/local/local-instance?message=hi&sender=s&character=c&channel=Local"`
+  `curl -X POST http://localhost:15194/tot-chat -H "Content-Type: application/json" -H "X-TW-Server: local" -H "X-TW-Secretkey: local-instance" -d "{\"sender\":\"s\",\"channel\":\"Local\",\"content\":\"hi\",\"charname\":\"c\",\"utc\":\"1700000000\"}"`
   Entries flush to disk every 30 s, so wait before checking the files.
 
 ## Layout (`src/main/java/eu/tw/`)
 - `RprResource`: `GET /rpr-webhook/{server}/{secret}`, filters by character, enqueues.
+- `TotChatResource`: `POST /tot-chat` with a `TotChatMessage` JSON body. Maps it onto a `LogEntry` (`content` → message, `charname` → character, `utc` → time) and then works like `RprResource`.
 - `Config`: reads the file named by `rpr.config-file` (default `./config.txt`), with keys `SECRET`, `ALL_RELEVANT`, `RELEVANT_CHARACTERS`. With no file it runs in local mode: secret `local-instance`, logs everything.
 - `LogWriter`: drains the queue every `rpr.flush-interval` (30 s) into `YYYY_M_D_rpr_chat.log` (text) and `YYYY_M_D_rpr_chat.json` (JSON lines). Files go in `rpr.log-dir`, which defaults to the working directory.
 
 ## Hard constraints
 - **The RPR contract is fixed.** It is a GET with query params `message`, `sender`, `character`, `radius`, `location`, `channel`. RPR is in maintenance mode, but the logger must stay compatible with it.
-- **Tot!Chat webhook support is planned**, to sit alongside RPR without replacing it. Its payload format is still unknown, so research it before designing anything.
+- **The Tot!Chat contract** sits alongside RPR without replacing it. It is a POST with a JSON body of string fields `guid`, `sender`, `channel`, `content`, `charname`, `range`, `language`, `utc`. The server name comes in the `X-TW-Server` header and the secret in `X-TW-Secretkey`. A wrong secret gets `401`. `utc` is assumed to be epoch seconds (not yet verified against real Tot!Chat traffic); if it can't be parsed, the receive time is used.
 - **Output files are parsed by downstream tools.** Don't change their file names or line formats. Add new fields or formats as new files or opt-in only.
 - **Existing user setups must keep working.** That covers their `config.txt` files, port `15194` and the `/rpr-webhook/...` URL.
 
 ## Known issues (remove an entry once it's fixed)
 - Only the presence of `ALL_RELEVANT` is checked, so `ALL_RELEVANT=false` still turns it on.
 - The queue is not flushed on shutdown, so up to 30 s of messages can be lost.
-- `radius` and `location` are received but never written.
+- `radius` and `location` (RPR) and `guid`, `range` and `language` (Tot!Chat) are received but never written.
 
 ## Conventions
 - **Testing:** write integration tests only (`@QuarkusTest` + RestAssured), and no unit tests.
