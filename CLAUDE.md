@@ -2,16 +2,17 @@
 
 Logs Conan Exiles in-game chat to daily files. The Roleplay Redux (RPR) mod sends each chat message as an HTTP GET to a webhook, with the data in query params. This Quarkus app receives those calls and appends the messages to log files. It ships as a Windows native `.exe`, which users run next to an optional `config.txt`.
 
-The project is being revived after sitting untouched since early 2023. Modernizing is welcome (Quarkus 3 / `jakarta.*`, newer Java, newer Gradle), but keep each upgrade in its own change, separate from feature work.
+Keep dependency or toolchain upgrades in their own commits, separate from feature work.
 
 ## Stack
-Java 11, Quarkus 2.15.3 (RESTEasy Reactive, Scheduler, `javax.*` namespace), Gradle 7.5.1 wrapper.
+Java 25, Quarkus 4.0 (Quarkus REST, Scheduler, Jackson 3 `tools.jackson.*`, `jakarta.*`), Gradle 9.8 wrapper. GraalVM CE 25 is both the JDK and the native-image builder.
 
 ## Commands
+Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 install first.
 - Dev mode: `.\gradlew quarkusDev`
 - Build (JVM): `.\gradlew build`
 - Tests: `.\gradlew test`. The coverage report is written to `build/jacoco-report/index.html`.
-- Native exe: `.\build-native.cmd` (needs GraalVM and VS 2022 Build Tools at the path hardcoded in the script)
+- Native exe: `.\build-native.cmd` builds `build\rpr-logger-1-runner.exe`. It needs VS 2022 Build Tools with the C++ workload, which native-image finds by itself. If that detection fails, run the script from the "x64 Native Tools Command Prompt for VS 2022".
 - Smoke test (local mode, no `config.txt`):
   `curl "http://localhost:15194/rpr-webhook/local/local-instance?message=hi&sender=s&character=c&channel=Local"`
   Entries flush to disk every 30 s, so wait before checking the files.
@@ -39,4 +40,3 @@ Java 11, Quarkus 2.15.3 (RESTEasy Reactive, Scheduler, `javax.*` namespace), Gra
   - **Setup:** the `%test` profile writes logs to `build/test-logs` and flushes every 1 s. Wait for output with `TestLogs.awaitLogged`. To prove something was *not* logged, send a valid marker message after it, wait for the marker, then check the files. Each config mode gets its own `QuarkusTestProfile`, pointing `rpr.config-file` at a file in `src/test/resources/config/`.
   - The native exe has no automated tests (deliberately).
 - Releases are built by hand today and uploaded to GitHub Releases. Bringing back an automated Windows native release workflow is planned; the old one was removed in commit `708c102`.
-- `src/main/docker/` is leftover from the Quarkus template and isn't used for distribution.
