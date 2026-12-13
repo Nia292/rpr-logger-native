@@ -1,0 +1,2 @@
+SECRET=test-secret
+ALL_RELEVANT=true

@@ -1,0 +1,2 @@
+SECRET=test-secret
+RELEVANT_CHARACTERS=Alice, Bob

@@ -1,6 +1,7 @@
 package eu.tw;
 
 import io.quarkus.runtime.StartupEvent;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.enterprise.event.Observes;
@@ -21,8 +22,8 @@ public class Config {
     private final boolean allRelevant;
     private final String secret;
 
-    public Config() {
-        Path configPath = Paths.get("./config.txt");
+    public Config(@ConfigProperty(name = "rpr.config-file", defaultValue = "./config.txt") String configFile) {
+        Path configPath = Paths.get(configFile);
         if (Files.exists(configPath)) {
             try {
                 String configFileValue = Files.readString(configPath, StandardCharsets.UTF_8);

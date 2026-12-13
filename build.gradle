@@ -16,6 +16,8 @@ dependencies {
     implementation 'io.quarkus:quarkus-resteasy-reactive'
     testImplementation 'io.quarkus:quarkus-junit5'
     testImplementation 'io.rest-assured:rest-assured'
+    testImplementation 'io.quarkus:quarkus-jacoco'
+    testImplementation 'org.awaitility:awaitility'
 }
 
 group 'eu.tw'

@@ -35,7 +35,7 @@ public class LogWriter {
         queue.offer(logEntry);
     }
 
-    @Scheduled(every = "30s")
+    @Scheduled(every = "{rpr.flush-interval}")
     void writeToFile() {
         List<LogEntry> result = new ArrayList<>();
         for (LogEntry last = queue.poll(); last != null; last = queue.poll()) {
