@@ -42,4 +42,4 @@ Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 instal
   - **Scope:** cover the main flows (happy paths and auth rejection), but no special or edge cases.
   - **Setup:** the `%test` profile writes logs to `build/test-logs` and flushes every 1 s. Wait for output with `TestLogs.awaitLogged`. To prove something was *not* logged, send a valid marker message after it, wait for the marker, then check the files. Each config mode gets its own `QuarkusTestProfile`, pointing `rpr.config-file` at a file in `src/test/resources/config/`.
   - The native exe has no automated tests (deliberately).
-- Releases are built by hand today and uploaded to GitHub Releases. Bringing back an automated Windows native release workflow is planned; the old one was removed in commit `708c102`.
+- **Releases:** the exe is built by the manual GitHub Actions workflow `.github/workflows/windows-exe.yml` (Actions tab → "Windows exe" → "Run workflow"). It runs the tests and attaches `rpr-logger.exe` to the run. GitHub Releases are created by hand, with tags `vX.Y.Z` and the asset named `rpr-logger.exe`.

@@ -1,0 +1,39 @@
+# Builds the Windows native exe on demand: Actions tab -> "Windows exe" -> "Run workflow".
+# Runs the tests too (build-native.cmd runs gradlew build), then attaches rpr-logger.exe to the run.
+name: Windows exe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # GraalVM CE 25, the same JDK and native-image builder as local builds; also exports GRAALVM_HOME
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm-community'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # native-image finds Visual Studio on the runner by itself
+      - name: Build and test
+        shell: cmd
+        run: .\build-native.cmd
+
+      # Same download name as the v0.2 release, so existing setups keep working
+      - name: Rename exe
+        shell: cmd
+        run: copy build\rpr-logger-1-runner.exe rpr-logger.exe
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: rpr-logger.exe
+          archive: false
+          if-no-files-found: error
