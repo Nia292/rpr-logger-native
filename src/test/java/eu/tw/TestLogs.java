@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
@@ -49,21 +48,27 @@ final class TestLogs {
                 .then().statusCode(200);
     }
 
-    /** POSTs a Tot!Chat message; the status is left to the caller. */
+    /**
+     * POSTs a Tot!Chat message the way the mod does: its body template as text/plain.
+     * The status is left to the caller.
+     */
     static ValidatableResponse sendTot(String server, String secret, String charname, String content, String utc) {
+        String body = """
+                {
+                    "guid":"F42B257340C3C49C9365A1A8D5DEB33A",
+                    "sender":"s",
+                    "channel":"Local",
+                    "content":"%s",
+                    "charname":"%s",
+                    "range":"Say",
+                    "language":"",
+                    "utc":"%s"
+                }""".formatted(content, charname, utc);
         return given()
                 .header("X-TW-Server", server)
                 .header("X-TW-Secretkey", secret)
-                .contentType("application/json")
-                .body(Map.of(
-                        "guid", "g-1",
-                        "sender", "s",
-                        "channel", "Local",
-                        "content", content,
-                        "charname", charname,
-                        "range", "0",
-                        "language", "common",
-                        "utc", utc))
+                .contentType("text/plain; charset=utf-8")
+                .body(body)
                 .when().post("/tot-chat")
                 .then();
     }

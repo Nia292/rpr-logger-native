@@ -15,7 +15,7 @@ Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 instal
 - Native exe: `.\build-native.cmd` builds `build\rpr-logger-1-runner.exe`. It needs VS 2022 Build Tools with the C++ workload, which native-image finds by itself. If that detection fails, run the script from the "x64 Native Tools Command Prompt for VS 2022".
 - Smoke test (local mode, no `config.txt`):
   `curl "http://localhost:15194/rpr-webhook/local/local-instance?message=hi&sender=s&character=c&channel=Local"`
-  `curl -X POST http://localhost:15194/tot-chat -H "Content-Type: application/json" -H "X-TW-Server: local" -H "X-TW-Secretkey: local-instance" -d "{\"sender\":\"s\",\"channel\":\"Local\",\"content\":\"hi\",\"charname\":\"c\",\"utc\":\"1700000000\"}"`
+  `curl -X POST http://localhost:15194/tot-chat -H "Content-Type: text/plain; charset=utf-8" -H "X-TW-Server: local" -H "X-TW-Secretkey: local-instance" -d "{\"sender\":\"s\",\"channel\":\"Local\",\"content\":\"hi\",\"charname\":\"c\",\"utc\":\"1700000000\"}"`
   Entries flush to disk every 30 s, so wait before checking the files.
 
 ## Layout (`src/main/java/eu/tw/`)
@@ -26,7 +26,7 @@ Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 instal
 
 ## Hard constraints
 - **The RPR contract is fixed.** It is a GET with query params `message`, `sender`, `character`, `radius`, `location`, `channel`. RPR is in maintenance mode, but the logger must stay compatible with it.
-- **The Tot!Chat contract** sits alongside RPR without replacing it. It is a POST with a JSON body of string fields `guid`, `sender`, `channel`, `content`, `charname`, `range`, `language`, `utc`. The server name comes in the `X-TW-Server` header and the secret in `X-TW-Secretkey`. A wrong secret gets `401`. `utc` is assumed to be epoch seconds (not yet verified against real Tot!Chat traffic); if it can't be parsed, the receive time is used.
+- **The Tot!Chat contract** sits alongside RPR without replacing it. It is a POST with a JSON body of string fields `guid`, `sender`, `channel`, `content`, `charname`, `range`, `language`, `utc`, which users paste into Tot!Chat's webhook settings as a template. Tot!Chat sends it as `Content-Type: text/plain; charset=utf-8`, so the endpoint accepts any content type and parses the body itself. The server name comes in the `X-TW-Server` header and the secret in `X-TW-Secretkey`, both added by the user in Tot!Chat's webhook settings. A wrong secret gets `401` and an unreadable body gets `400`. Real traffic (captured Dec 2026) shows that `sender` and `channel` are numeric IDs, not names, `range` is a word such as `Say`, and `utc` is epoch seconds. If `utc` can't be parsed, the receive time is used.
 - **Output files are parsed by downstream tools.** Don't change their file names or line formats. Add new fields or formats as new files or opt-in only.
 - **Existing user setups must keep working.** That covers their `config.txt` files, port `15194` and the `/rpr-webhook/...` URL.
 
