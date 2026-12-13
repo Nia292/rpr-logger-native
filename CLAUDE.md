@@ -32,6 +32,7 @@ Set `JAVA_HOME` (and `GRAALVM_HOME` for native builds) to a GraalVM CE 25 instal
 
 ## Known issues (remove an entry once it's fixed)
 - Only the presence of `ALL_RELEVANT` is checked, so `ALL_RELEVANT=false` still turns it on.
+- On some Windows machines, startup fails with `Unable to establish loopback connection`. Since JDK 16, the Windows NIO selector opens an AF_UNIX socket in `%TEMP%`, with no fallback to TCP. Workaround: `-Djdk.net.unixdomain.tmpdir=<short, writable dir>`.
 - The queue is not flushed on shutdown, so up to 30 s of messages can be lost.
 - `radius` and `location` (RPR) and `guid`, `range` and `language` (Tot!Chat) are received but never written.
 
