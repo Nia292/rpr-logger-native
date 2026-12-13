@@ -31,7 +31,10 @@ public class Config {
                         .map(Config::getRelevantCharacters)
                         .orElse(Set.of());
                 this.allRelevant = getConfigValue(configFileValue,"ALL_RELEVANT").isPresent();
-                this.secret = getConfigValue(configFileValue, "SECRET").orElse("changeme");
+                // An empty SECRET would let requests without a secret through
+                this.secret = getConfigValue(configFileValue, "SECRET")
+                        .filter(s -> !s.isEmpty())
+                        .orElse("changeme");
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -71,7 +74,13 @@ public class Config {
                 .map(String::trim)
                 .filter(line -> line.startsWith(configKey))
                 .findFirst()
-                .map(s -> s.split("=")[1].trim());
+                .map(Config::valueOf);
+    }
+
+    /** "KEY=value" gives "value"; a bare "KEY" or "KEY=" gives "" instead of failing. */
+    private static String valueOf(String line) {
+        String[] parts = line.split("=");
+        return parts.length > 1 ? parts[1].trim() : "";
     }
 
     void startup(@Observes StartupEvent event) {
