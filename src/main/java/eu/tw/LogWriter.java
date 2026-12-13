@@ -2,6 +2,7 @@ package eu.tw;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.scheduler.Scheduled;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import javax.enterprise.context.ApplicationScoped;
 import java.io.IOException;
@@ -22,9 +23,11 @@ public class LogWriter {
     private final ConcurrentLinkedQueue<LogEntry> queue = new ConcurrentLinkedQueue<>();
     private final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX");
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final Path logDir;
 
-    public LogWriter() {
-        String path = Path.of(fileNameText()).toAbsolutePath().normalize().toString();
+    public LogWriter(@ConfigProperty(name = "rpr.log-dir", defaultValue = ".") String logDir) {
+        this.logDir = Path.of(logDir);
+        String path = fileNameText().toAbsolutePath().normalize().toString();
         System.out.println("Logging path is: " + path);
     }
 
@@ -49,8 +52,9 @@ public class LogWriter {
             return;
         }
         try {
-            Files.write(Path.of(fileNameText()), lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            Files.write(Path.of(fileNameJson()), jsonLines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.createDirectories(logDir);
+            Files.write(fileNameText(), lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.write(fileNameJson(), jsonLines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             System.out.println("Wrote " + lines.size() + " log entries.");
         } catch (IOException e) {
             System.out.println("Failed to write logfile: " + e.getMessage());
@@ -74,13 +78,16 @@ public class LogWriter {
                 .toString();
     }
 
-    private String fileNameText() {
-        LocalDateTime now = LocalDateTime.now();
-        return "./" + now.getYear() + "_" + now.getMonthValue() + "_" + now.getDayOfMonth() + "_rpr_chat.log";
+    private Path fileNameText() {
+        return logDir.resolve(datePrefix() + "_rpr_chat.log");
     }
 
-    private String fileNameJson() {
+    private Path fileNameJson() {
+        return logDir.resolve(datePrefix() + "_rpr_chat.json");
+    }
+
+    private static String datePrefix() {
         LocalDateTime now = LocalDateTime.now();
-        return "./" + now.getYear() + "_" + now.getMonthValue() + "_" + now.getDayOfMonth() + "_rpr_chat.json";
+        return now.getYear() + "_" + now.getMonthValue() + "_" + now.getDayOfMonth();
     }
 }

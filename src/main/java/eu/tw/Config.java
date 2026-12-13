@@ -1,8 +1,6 @@
 package eu.tw;
 
 import io.quarkus.runtime.StartupEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.enterprise.event.Observes;
@@ -11,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -57,7 +56,13 @@ public class Config {
     }
 
     public boolean secretMatches(String secret) {
-        return this.secret.matches(secret);
+        if (secret == null) {
+            return false;
+        }
+        // Exact, constant-time comparison. Never treat the incoming value as a pattern.
+        return MessageDigest.isEqual(
+                this.secret.getBytes(StandardCharsets.UTF_8),
+                secret.getBytes(StandardCharsets.UTF_8));
     }
 
     private Optional<String> getConfigValue(String configFileContent, String configKey) {
@@ -74,9 +79,9 @@ public class Config {
         System.out.println("####################");
         System.out.println("- Secret: " + this.secret);
         if (this.secret.equals("local-instance")) {
-            System.out.println("- Webhook URL: http://localhost:15194/rpr-logger/local/local-instance");
+            System.out.println("- Webhook URL: http://localhost:15194/rpr-webhook/local/local-instance");
         } else {
-            System.out.println("- Webhook URL: http://localhost:15194/rpr-logger/<server>/" + this.secret);
+            System.out.println("- Webhook URL: http://localhost:15194/rpr-webhook/<server>/" + this.secret);
         }
     }
 }
